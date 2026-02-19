@@ -11,6 +11,7 @@ import {
   BarChart, Bar, Cell, PieChart, Pie,
 } from 'recharts';
 import { cn } from '../utils/cn';
+import { COLORS } from '../data/stocks';
 
 export function Dashboard() {
   const { trades, strategies, activeAccountId, setCurrentPage } = useStore();
@@ -24,9 +25,10 @@ export function Dashboard() {
 
   const stats = useMemo(() => {
     const totalPnl = closedTrades.reduce((s, t) => s + getNetPnl(t), 0);
-    const wins = closedTrades.filter((t) => getNetPnl(t) > 0);
-    const losses = closedTrades.filter((t) => getNetPnl(t) < 0);
-    const winRate = closedTrades.length ? (wins.length / closedTrades.length) * 100 : 0;
+    const wins = closedTrades.filter((t) => t.exitReason === 'TARGET');
+    const losses = closedTrades.filter((t) => t.exitReason === 'STOPLOSS');
+    const ratedTrades = wins.length + losses.length;
+    const winRate = ratedTrades ? (wins.length / ratedTrades) * 100 : 0;
     const avgWin = wins.length ? wins.reduce((s, t) => s + getNetPnl(t), 0) / wins.length : 0;
     const avgLoss = losses.length ? Math.abs(losses.reduce((s, t) => s + getNetPnl(t), 0) / losses.length) : 0;
     const rrr = avgLoss > 0 ? avgWin / avgLoss : 0;
@@ -35,7 +37,7 @@ export function Dashboard() {
     const profitFactor = losses.length
       ? wins.reduce((s, t) => s + getNetPnl(t), 0) / Math.abs(losses.reduce((s, t) => s + getNetPnl(t), 0))
       : wins.length ? Infinity : 0;
-    return { totalPnl, winRate, totalTrades: closedTrades.length, rrr, bestTrade, worstTrade, profitFactor, wins: wins.length, losses: losses.length };
+    return { totalPnl, winRate, totalTrades: closedTrades.length, rrr, bestTrade, worstTrade, profitFactor, wins: wins.length, losses: losses.length, ratedTrades };
   }, [closedTrades]);
 
   // Cumulative P&L chart data
@@ -55,12 +57,21 @@ export function Dashboard() {
 
   // Strategy performance
   const stratPerf = useMemo(() => {
-    return strategies.map((s) => {
+    const usedColors = new Set<string>();
+    return strategies.map((s, idx) => {
       const sTrades = closedTrades.filter((t) => t.strategyId === s.id);
-      const wins = sTrades.filter((t) => getNetPnl(t) > 0).length;
-      const winRate = sTrades.length ? Math.round((wins / sTrades.length) * 100) : 0;
+      const wins = sTrades.filter((t) => t.exitReason === 'TARGET').length;
+      const losses = sTrades.filter((t) => t.exitReason === 'STOPLOSS').length;
+      const ratedTrades = wins + losses;
+      const winRate = ratedTrades ? Math.round((wins / ratedTrades) * 100) : 0;
       const pnl = sTrades.reduce((acc, t) => acc + getNetPnl(t), 0);
-      return { name: s.name, trades: sTrades.length, winRate, pnl: Math.round(pnl), color: s.color };
+      let color = s.color || COLORS[idx % COLORS.length];
+      if (usedColors.has(color)) {
+        const available = COLORS.find((c) => !usedColors.has(c));
+        color = available || COLORS[idx % COLORS.length];
+      }
+      usedColors.add(color);
+      return { name: s.name, trades: sTrades.length, winRate, pnl: Math.round(pnl), color };
     }).filter((s) => s.trades > 0);
   }, [closedTrades, strategies]);
 
@@ -177,8 +188,8 @@ export function Dashboard() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex gap-6 mt-2">
-                <div className="flex items-center gap-2 text-xs"><div className="h-3 w-3 rounded-full bg-emerald-500" /> Wins: {stats.wins}</div>
-                <div className="flex items-center gap-2 text-xs"><div className="h-3 w-3 rounded-full bg-red-500" /> Losses: {stats.losses}</div>
+                <div className="flex items-center gap-2 text-xs"><div className="h-3 w-3 rounded-full bg-emerald-500" /> Targets: {stats.wins}</div>
+                <div className="flex items-center gap-2 text-xs"><div className="h-3 w-3 rounded-full bg-red-500" /> Stoploss: {stats.losses}</div>
               </div>
             </div>
           ) : (
@@ -198,7 +209,11 @@ export function Dashboard() {
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} stroke="#94a3b8" tickFormatter={(v: number) => `${v}%`} />
                 <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} stroke="#94a3b8" width={80} />
                 <Tooltip
-                  contentStyle={{ background: '#1e293b', border: 'none', borderRadius: 12, color: '#fff', fontSize: 12 }}
+                  formatter={(value) => [`${Number(value).toFixed(0)}%`, 'Win Rate']}
+                  contentStyle={{ background: '#0f172a', border: 'none', borderRadius: 12, color: '#f8fafc', fontSize: 12 }}
+                  itemStyle={{ color: '#f8fafc' }}
+                  labelStyle={{ color: '#cbd5f5' }}
+                  cursor={{ fill: 'rgba(99, 102, 241, 0.1)' }}
                 />
                 <Bar dataKey="winRate" radius={[0, 6, 6, 0]} barSize={20}>
                   {stratPerf.map((entry, index) => (

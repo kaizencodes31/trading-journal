@@ -20,12 +20,14 @@ export function Strategies() {
   const closedTrades = useMemo(() => trades.filter((t) => t.status === 'CLOSED'), [trades]);
 
   const stratStats = useMemo(() => {
-    const map: Record<string, { total: number; wins: number; pnl: number; avgPnl: number }> = {};
+    const map: Record<string, { total: number; wins: number; losses: number; rated: number; pnl: number; avgPnl: number }> = {};
     strategies.forEach((s) => {
       const sTrades = closedTrades.filter((t) => t.strategyId === s.id);
-      const wins = sTrades.filter((t) => getNetPnl(t) > 0).length;
+      const wins = sTrades.filter((t) => t.exitReason === 'TARGET').length;
+      const losses = sTrades.filter((t) => t.exitReason === 'STOPLOSS').length;
+      const rated = wins + losses;
       const pnl = sTrades.reduce((acc, t) => acc + getNetPnl(t), 0);
-      map[s.id] = { total: sTrades.length, wins, pnl, avgPnl: sTrades.length ? pnl / sTrades.length : 0 };
+      map[s.id] = { total: sTrades.length, wins, losses, rated, pnl, avgPnl: sTrades.length ? pnl / sTrades.length : 0 };
     });
     return map;
   }, [closedTrades, strategies]);
@@ -178,8 +180,8 @@ export function Strategies() {
       {/* Strategy Cards */}
       <div className="space-y-4">
         {strategies.map((s, idx) => {
-          const stat = stratStats[s.id] || { total: 0, wins: 0, pnl: 0, avgPnl: 0 };
-          const winRate = stat.total ? Math.round((stat.wins / stat.total) * 100) : 0;
+          const stat = stratStats[s.id] || { total: 0, wins: 0, losses: 0, rated: 0, pnl: 0, avgPnl: 0 };
+          const winRate = stat.rated ? Math.round((stat.wins / stat.rated) * 100) : 0;
           const isExpanded = expandedId === s.id;
           const stratSetups = setups.filter((su) => su.strategyId === s.id);
 
@@ -273,8 +275,10 @@ export function Strategies() {
                     ) : (
                       stratSetups.map((su) => {
                         const suTrades = trades.filter((t) => t.setupId === su.id && t.status === 'CLOSED');
-                        const suWins = suTrades.filter((t) => getNetPnl(t) > 0).length;
-                        const suWinRate = suTrades.length ? Math.round((suWins / suTrades.length) * 100) : 0;
+                        const suWins = suTrades.filter((t) => t.exitReason === 'TARGET').length;
+                        const suLosses = suTrades.filter((t) => t.exitReason === 'STOPLOSS').length;
+                        const suRated = suWins + suLosses;
+                        const suWinRate = suRated ? Math.round((suWins / suRated) * 100) : 0;
                         return (
                           <div key={su.id} className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
                             <div>

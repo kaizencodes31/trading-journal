@@ -65,10 +65,10 @@ export function TradeLog() {
   };
 
   const exportCSV = () => {
-    const headers = ['Date', 'Scrip', 'Segment', 'Direction', 'Entry', 'Exit', 'Qty', 'P&L', 'Strategy', 'Status'];
+    const headers = ['Date', 'Scrip', 'Segment', 'Direction', 'Entry', 'Exit', 'Qty', 'P&L', 'Strategy', 'Exit Reason', 'Status'];
     const rows = filteredTrades.map((t) => [
       t.date, t.scrip, t.segment, t.direction, t.entryPrice, t.exitPrice, t.quantity,
-      getNetPnl(t).toFixed(2), strategies.find((s) => s.id === t.strategyId)?.name || '', t.status,
+      getNetPnl(t).toFixed(2), strategies.find((s) => s.id === t.strategyId)?.name || '', t.exitReason, t.status,
     ]);
     const csv = [headers, ...rows].map((r) => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -184,7 +184,7 @@ export function TradeLog() {
 
       {/* Table */}
       <div className="animate-slide-up stagger-2 overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm">
-        <table className="w-full min-w-[900px] text-sm">
+        <table className="w-full min-w-[1050px] text-sm">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/50">
               <th className="px-3 py-3 text-left">
@@ -205,6 +205,7 @@ export function TradeLog() {
               ))}
               <th className="px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">P&L</th>
               <th className="px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Strategy</th>
+              <th className="px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Exit</th>
               <th className="px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</th>
               <th className="px-3 py-3 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
             </tr>
@@ -265,6 +266,17 @@ export function TradeLog() {
                     </td>
                     <td className="px-3 py-3">
                       <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                        t.exitReason === 'TARGET'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : t.exitReason === 'STOPLOSS'
+                          ? 'bg-red-100 text-red-700'
+                          : t.exitReason === 'TRAILING'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-slate-100 text-slate-600'
+                      )}>{t.exitReason}</span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
                         t.status === 'OPEN' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'
                       )}>{t.status}</span>
                     </td>
@@ -295,8 +307,8 @@ export function TradeLog() {
         <div className="animate-fade-in flex flex-wrap items-center justify-between rounded-2xl border border-slate-100 bg-white px-5 py-3 shadow-sm text-xs text-slate-500">
           <span>Showing {filteredTrades.length} trade{filteredTrades.length !== 1 ? 's' : ''}</span>
           <div className="flex gap-6">
-            <span>Wins: <strong className="text-emerald-600">{filteredTrades.filter((t) => getNetPnl(t) > 0).length}</strong></span>
-            <span>Losses: <strong className="text-red-600">{filteredTrades.filter((t) => getNetPnl(t) < 0).length}</strong></span>
+            <span>Targets: <strong className="text-emerald-600">{filteredTrades.filter((t) => t.exitReason === 'TARGET').length}</strong></span>
+            <span>Stoploss: <strong className="text-red-600">{filteredTrades.filter((t) => t.exitReason === 'STOPLOSS').length}</strong></span>
             <span>Total Charges: <strong className="text-slate-700">₹{filteredTrades.reduce((s, t) => s + (t.charges || 0), 0).toLocaleString('en-IN')}</strong></span>
           </div>
         </div>

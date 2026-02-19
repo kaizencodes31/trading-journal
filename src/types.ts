@@ -1,3 +1,24 @@
+export type ExitReason = 'MANUAL' | 'TARGET' | 'STOPLOSS' | 'TRAILING' | (string & {});
+
+export interface ExitReasonOption {
+  value: ExitReason;
+  label: string;
+  description?: string;
+  isDefault?: boolean;
+}
+
+export type ThemeMode = 'light' | 'dark' | 'custom';
+
+export interface ThemeSettings {
+  mode: ThemeMode;
+  custom: {
+    primary: string;
+    background: string;
+    surface: string;
+    text: string;
+  };
+}
+
 export interface Trade {
   id: string;
   date: string;
@@ -12,7 +33,8 @@ export interface Trade {
   entryTime: string;
   exitTime: string;
   strategyId: string;
-  setupId: string;
+  setupId?: string;
+  exitReason: ExitReason;
   charges: number;
   notes: string;
   tags: string[];
@@ -55,7 +77,7 @@ export interface CustomScrip {
   name: string;
 }
 
-export type Page = 'dashboard' | 'tradelog' | 'addtrade' | 'calendar' | 'strategies' | 'settings';
+export type Page = 'dashboard' | 'tradelog' | 'addtrade' | 'calendar' | 'analytics' | 'strategies' | 'journal' | 'settings';
 
 export interface TradeFilters {
   dateFrom: string;
@@ -70,11 +92,26 @@ export interface TradeFilters {
   tag: string;
 }
 
+export type TradeOutcome = 'win' | 'loss' | 'neutral';
+
 export function getNetPnl(t: Trade): number {
   const raw = t.direction === 'LONG'
     ? (t.exitPrice - t.entryPrice) * t.quantity
     : (t.entryPrice - t.exitPrice) * t.quantity;
   return raw - (t.charges || 0);
+}
+
+export function getTradeOutcome(t: Trade): TradeOutcome {
+  switch (t.exitReason) {
+    case 'TARGET':
+      return 'win';
+    case 'STOPLOSS':
+      return 'loss';
+    case 'TRAILING':
+    case 'MANUAL':
+    default:
+      return 'neutral';
+  }
 }
 
 export function generateId(): string {

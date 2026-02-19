@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Trade, Account, Strategy, Setup, CustomScrip, Page, TradeFilters } from './types';
+import type { Trade, Account, Strategy, Setup, CustomScrip, Page, TradeFilters, ThemeSettings, ExitReasonOption } from './types';
 import { generateId } from './types';
 
 const defaultFilters: TradeFilters = {
@@ -9,6 +9,9 @@ const defaultFilters: TradeFilters = {
 };
 
 interface StoreState {
+  exitReasons: ExitReasonOption[];
+  addExitReason: (r: ExitReasonOption) => void;
+  removeExitReason: (value: string) => void;
   currentPage: Page;
   setCurrentPage: (p: Page) => void;
   sidebarOpen: boolean;
@@ -44,6 +47,9 @@ interface StoreState {
   setFilters: (f: Partial<TradeFilters>) => void;
   resetFilters: () => void;
 
+  theme: ThemeSettings;
+  setTheme: (t: ThemeSettings) => void;
+
   editingTradeId: string | null;
   setEditingTradeId: (id: string | null) => void;
 }
@@ -57,6 +63,14 @@ export const useStore = create<StoreState>()(
   persist(
     (set) => ({
       currentPage: 'dashboard',
+      exitReasons: [
+        { value: 'MANUAL', label: 'Manual Exit', description: 'Closed manually', isDefault: true },
+        { value: 'TARGET', label: 'Target Achieved', description: 'Take-profit hit', isDefault: true },
+        { value: 'STOPLOSS', label: 'Stoploss Hit', description: 'SL triggered', isDefault: true },
+        { value: 'TRAILING', label: 'Trailing SL', description: 'Trailing stop', isDefault: true },
+      ],
+      addExitReason: (r) => set((s) => ({ exitReasons: [...s.exitReasons, r] })),
+      removeExitReason: (value) => set((s) => ({ exitReasons: s.exitReasons.filter((r) => r.value !== value) })),
       setCurrentPage: (p) => set({ currentPage: p }),
       sidebarOpen: true,
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -114,6 +128,17 @@ export const useStore = create<StoreState>()(
       filters: defaultFilters,
       setFilters: (f) => set((s) => ({ filters: { ...s.filters, ...f } })),
       resetFilters: () => set({ filters: defaultFilters }),
+
+      theme: {
+        mode: 'light',
+        custom: {
+          primary: '#6366f1',
+          background: '#f8fafc',
+          surface: '#ffffff',
+          text: '#0f172a',
+        },
+      },
+      setTheme: (t) => set({ theme: t }),
 
       editingTradeId: null,
       setEditingTradeId: (id) => set({ editingTradeId: id }),

@@ -7,8 +7,19 @@ import { BROKERS, COLORS } from '../data/stocks';
 import { cn } from '../utils/cn';
 
 export function Settings() {
-  const { accounts, addAccount, updateAccount, deleteAccount, customScrips, addCustomScrip, removeCustomScrip, trades } = useStore();
-  const [activeTab, setActiveTab] = useState<'accounts' | 'broker' | 'scrips' | 'data'>('accounts');
+  const { accounts, addAccount, updateAccount, deleteAccount, customScrips, addCustomScrip, removeCustomScrip, trades, theme, setTheme } = useStore();
+
+  const updateThemeMode = (mode: typeof theme.mode) => {
+    setTheme({ ...theme, mode });
+  };
+
+  const updateCustomTheme = (updates: Partial<typeof theme.custom>) => {
+    setTheme({
+      mode: 'custom',
+      custom: { ...theme.custom, ...updates },
+    });
+  };
+  const [activeTab, setActiveTab] = useState<'accounts' | 'broker' | 'scrips' | 'data' | 'theme'>('accounts');
 
   // Account form
   const [showAccountForm, setShowAccountForm] = useState(false);
@@ -86,6 +97,7 @@ export function Settings() {
     { id: 'broker' as const, label: 'Broker API', icon: <Link2 size={16} /> },
     { id: 'scrips' as const, label: 'Custom Scrips', icon: <Tag size={16} /> },
     { id: 'data' as const, label: 'Data', icon: <Database size={16} /> },
+    { id: 'theme' as const, label: 'Theme', icon: <Tag size={16} /> },
   ];
 
   return (
@@ -239,6 +251,86 @@ export function Settings() {
               <p className="text-sm text-slate-400">No custom scrips added yet</p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Theme Tab */}
+      {activeTab === 'theme' && (
+        <div className="animate-fade-in space-y-4">
+          <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+            <h2 className="text-sm font-semibold text-slate-700 mb-4">Theme & Appearance</h2>
+            <div className="grid gap-4 md:grid-cols-3">
+              {(['light', 'dark', 'custom'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => updateThemeMode(mode)}
+                  className={cn(
+                    'rounded-2xl border p-4 text-left transition hover:shadow-md',
+                    theme.mode === mode ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200 bg-white'
+                  )}
+                >
+                  <div className={cn('h-10 w-full rounded-xl mb-3',
+                    mode === 'light' ? 'bg-slate-100' : mode === 'dark' ? 'bg-slate-900' : 'bg-gradient-to-r from-indigo-500 to-purple-500'
+                  )} />
+                  <p className="text-sm font-semibold text-slate-700 capitalize">{mode} Mode</p>
+                  <p className="text-[10px] text-slate-400">{mode === 'custom' ? 'Personalized colors' : 'System-like preset'}</p>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50 p-4">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700">Custom Theme</h3>
+                  <p className="text-[10px] text-slate-400">Adjust colors for your personal style</p>
+                </div>
+                <span className="text-[10px] font-semibold text-indigo-500">Auto-applies</span>
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Primary</label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={theme.custom.primary}
+                      onChange={(e) => updateCustomTheme({ primary: e.target.value })}
+                      className="h-10 w-12 rounded-lg border border-slate-200" />
+                    <input value={theme.custom.primary} onChange={(e) => updateCustomTheme({ primary: e.target.value })}
+                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Background</label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={theme.custom.background}
+                      onChange={(e) => updateCustomTheme({ background: e.target.value })}
+                      className="h-10 w-12 rounded-lg border border-slate-200" />
+                    <input value={theme.custom.background} onChange={(e) => updateCustomTheme({ background: e.target.value })}
+                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Surface</label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={theme.custom.surface}
+                      onChange={(e) => updateCustomTheme({ surface: e.target.value })}
+                      className="h-10 w-12 rounded-lg border border-slate-200" />
+                    <input value={theme.custom.surface} onChange={(e) => updateCustomTheme({ surface: e.target.value })}
+                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono" />
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Text</label>
+                  <div className="mt-1 flex items-center gap-2">
+                    <input type="color" value={theme.custom.text}
+                      onChange={(e) => updateCustomTheme({ text: e.target.value })}
+                      className="h-10 w-12 rounded-lg border border-slate-200" />
+                    <input value={theme.custom.text} onChange={(e) => updateCustomTheme({ text: e.target.value })}
+                      className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-mono" />
+                  </div>
+                </div>
+              </div>
+              <p className="mt-3 text-[10px] text-slate-400">Custom theme auto-switches the app to Custom mode.</p>
+            </div>
+          </div>
         </div>
       )}
 

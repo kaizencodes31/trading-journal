@@ -1,21 +1,23 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Save, X, Search, Plus, Star } from 'lucide-react';
+import { Save, X, Search, Plus, Star, Trash2 } from 'lucide-react';
 import { useStore } from '../store';
 import { generateId } from '../types';
 import type { Trade } from '../types';
-import { ALL_SCRIPS } from '../data/stocks';
-import { EMOTIONS } from '../data/stocks';
+import { ALL_SCRIPS, EMOTIONS, COLORS } from '../data/stocks';
 import { cn } from '../utils/cn';
 
 const defaultTrade: Omit<Trade, 'id'> = {
   date: new Date().toISOString().slice(0, 10),
   scrip: '', segment: 'EQUITY', direction: 'LONG', entryPrice: 0, exitPrice: 0,
   quantity: 1, entryTime: '09:15', exitTime: '15:30', strategyId: '', setupId: '',
+  exitReason: 'MANUAL',
   charges: 0, notes: '', tags: [], accountId: '', status: 'CLOSED', rating: 3, emotion: 'Neutral',
 };
 
+const sanitizeLabel = (value: string) => value.trim().replace(/\s+/g, ' ');
+
 export function AddTrade() {
-  const { strategies, setups, accounts, activeAccountId, addTrade, updateTrade, trades, editingTradeId, setEditingTradeId, setCurrentPage, customScrips } = useStore();
+  const { strategies, accounts, activeAccountId, addTrade, updateTrade, trades, editingTradeId, setEditingTradeId, setCurrentPage, customScrips, addCustomScrip, addStrategy, deleteStrategy, exitReasons, addExitReason, removeExitReason } = useStore();
 
   const editingTrade = useMemo(() => editingTradeId ? trades.find((t) => t.id === editingTradeId) : null, [editingTradeId, trades]);
 
@@ -23,6 +25,11 @@ export function AddTrade() {
   const [scripSearch, setScripSearch] = useState('');
   const [showScripDropdown, setShowScripDropdown] = useState(false);
   const [tagInput, setTagInput] = useState('');
+  const [newScripName, setNewScripName] = useState('');
+  const [newStrategyName, setNewStrategyName] = useState('');
+  const [newExitReason, setNewExitReason] = useState('');
+  const [showStrategyInput, setShowStrategyInput] = useState(false);
+  const [showExitReasonInput, setShowExitReasonInput] = useState(false);
 
   useEffect(() => {
     if (editingTrade) {
@@ -32,6 +39,7 @@ export function AddTrade() {
     } else {
       setForm({ ...defaultTrade, accountId: activeAccountId });
       setScripSearch('');
+      setNewScripName('');
     }
   }, [editingTrade, activeAccountId]);
 
@@ -46,6 +54,12 @@ export function AddTrade() {
     return allScrips.filter((s) => s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q)).slice(0, 20);
   }, [scripSearch, allScrips]);
 
+  const scripExactMatch = useMemo(() => {
+    const normalized = scripSearch.trim().toLowerCase();
+    if (!normalized) return false;
+    return allScrips.some((s) => s.symbol.toLowerCase() === normalized);
+  }, [scripSearch, allScrips]);
+
   const pnl = useMemo(() => {
     const raw = form.direction === 'LONG'
       ? (form.exitPrice - form.entryPrice) * form.quantity
@@ -53,7 +67,7 @@ export function AddTrade() {
     return raw - (form.charges || 0);
   }, [form]);
 
-  const filteredSetups = useMemo(() => setups.filter((s) => s.strategyId === form.strategyId), [setups, form.strategyId]);
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,6 +97,45 @@ export function AddTrade() {
 
   const set = (updates: Partial<Omit<Trade, 'id'>>) => setForm((prev) => ({ ...prev, ...updates }));
 
+  const selectedExitReason = exitReasons.find((r) => r.value === form.exitReason);
+
+  const handleAddStrategy = () => {
+    const label = sanitizeLabel(newStrategyName);
+    if (!label) return;
+    const exists = strategies.some((s) => s.name.toLowerCase() === label.toLowerCase());
+    if (exists) return;
+    const used = new Set(strategies.map((s) => s.color));
+    const color = COLORS.find((c) => !used.has(c)) || COLORS[strategies.length % COLORS.length];
+    const id = generateId();
+    addStrategy({ id, name: label, description: '', rules: [], color, createdAt: new Date().toISOString() });
+    set({ strategyId: id });
+    setNewStrategyName('');
+    setShowStrategyInput(false);
+  };
+
+  const handleDeleteStrategy = () => {
+    if (!form.strategyId) return;
+    if (!confirm('Delete this strategy?')) return;
+    deleteStrategy(form.strategyId);
+    set({ strategyId: '' });
+  };
+
+  const handleAddExitReason = () => {
+    const label = sanitizeLabel(newExitReason);
+    if (!label) return;
+    const exists = exitReasons.some((r) => r.value.toLowerCase() === label.toLowerCase());
+    if (exists) return;
+    addExitReason({ value: label, label, description: 'Custom exit reason', isDefault: false });
+    set({ exitReason: label });
+    setNewExitReason('');
+  };
+
+  const handleDeleteExitReason = () => {
+    if (!selectedExitReason || selectedExitReason.isDefault) return;
+    if (!confirm('Delete this exit reason?')) return;
+    removeExitReason(selectedExitReason.value);
+    set({ exitReason: 'MANUAL' });
+  };
   return (
     <div className="mx-auto max-w-4xl">
       <div className="flex items-center justify-between mb-6">
@@ -132,7 +185,32 @@ export function AddTrade() {
                 ))}
                 {filteredScrips.length === 0 && (
                   <div className="px-3 py-3 text-xs text-slate-400 text-center">
-                    Not found. Add it in Settings → Custom Scrips
+                    No match found.
+                  </div>
+                )}
+                {!scripExactMatch && scripSearch.trim() && (
+                  <div className="border-t border-slate-100 px-3 py-2 text-xs">
+                    <p className="text-slate-500 mb-2">Add “{scripSearch.trim().toUpperCase()}” as custom scrip</p>
+                    <input
+                      value={newScripName}
+                      onChange={(e) => setNewScripName(e.target.value)}
+                      placeholder="Full name (optional)"
+                      className="mb-2 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const symbol = scripSearch.trim().toUpperCase();
+                        addCustomScrip({ id: generateId(), symbol, name: newScripName || symbol });
+                        set({ scrip: symbol });
+                        setScripSearch(symbol);
+                        setNewScripName('');
+                        setShowScripDropdown(false);
+                      }}
+                      className="w-full rounded-lg bg-indigo-600 px-2 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700"
+                    >
+                      Add Scrip
+                    </button>
                   </div>
                 )}
               </div>
@@ -250,21 +328,97 @@ export function AddTrade() {
               className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition" />
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Strategy</label>
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Strategy</label>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowStrategyInput((prev) => !prev)}
+                  className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                  title="Add strategy"
+                >
+                  <Plus size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteStrategy}
+                  disabled={!form.strategyId}
+                  className={cn(
+                    'rounded-lg p-1 text-slate-400 transition',
+                    form.strategyId ? 'hover:bg-red-50 hover:text-red-600' : 'opacity-40 cursor-not-allowed'
+                  )}
+                  title="Delete selected strategy"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            </div>
             <select value={form.strategyId} onChange={(e) => set({ strategyId: e.target.value, setupId: '' })}
               className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition bg-white">
               <option value="">— None —</option>
               {strategies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
+            {showStrategyInput && (
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={newStrategyName}
+                  onChange={(e) => setNewStrategyName(e.target.value)}
+                  placeholder="Add strategy..."
+                  className="flex-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
+                />
+                <button type="button" onClick={handleAddStrategy}
+                  className="rounded-lg bg-slate-100 px-2.5 text-slate-500 transition hover:bg-slate-200">
+                  <Plus size={14} />
+                </button>
+              </div>
+            )}
           </div>
           <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Setup</label>
-            <select value={form.setupId} onChange={(e) => set({ setupId: e.target.value })}
-              disabled={!form.strategyId}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition bg-white disabled:opacity-50">
-              <option value="">— None —</option>
-              {filteredSetups.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            <div className="flex items-center justify-between">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Exit Reason</label>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowExitReasonInput((prev) => !prev)}
+                  className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                  title="Add exit reason"
+                >
+                  <Plus size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteExitReason}
+                  disabled={!selectedExitReason || selectedExitReason.isDefault}
+                  className={cn(
+                    'rounded-lg p-1 text-slate-400 transition',
+                    selectedExitReason && !selectedExitReason.isDefault ? 'hover:bg-red-50 hover:text-red-600' : 'opacity-40 cursor-not-allowed'
+                  )}
+                  title={selectedExitReason?.isDefault ? 'Default reasons cannot be deleted' : 'Delete selected reason'}
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            </div>
+            <select value={form.exitReason} onChange={(e) => set({ exitReason: e.target.value as Trade['exitReason'] })}
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition bg-white">
+              {exitReasons.map((r) => (
+                <option key={r.value} value={r.value}>{r.label}</option>
+              ))}
             </select>
+            {showExitReasonInput && (
+              <div className="mt-2 flex gap-2">
+                <input
+                  value={newExitReason}
+                  onChange={(e) => setNewExitReason(e.target.value)}
+                  placeholder="Add exit reason..."
+                  className="flex-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none"
+                />
+                <button type="button" onClick={handleAddExitReason}
+                  className="rounded-lg bg-slate-100 px-2.5 text-slate-500 transition hover:bg-slate-200">
+                  <Plus size={14} />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

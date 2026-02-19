@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, FileText, PlusCircle, Calendar, Target, Settings,
-  ChevronLeft, ChevronRight, TrendingUp, ChevronDown,
+  ChevronLeft, ChevronRight, TrendingUp, ChevronDown, BarChart3,
 } from 'lucide-react';
 import { useStore } from '../store';
 import type { Page } from '../types';
@@ -12,6 +12,8 @@ const navItems: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: 'tradelog', label: 'Trade Log', icon: <FileText size={20} /> },
   { page: 'addtrade', label: 'Add Trade', icon: <PlusCircle size={20} /> },
   { page: 'calendar', label: 'Calendar', icon: <Calendar size={20} /> },
+  { page: 'analytics', label: 'Analytics', icon: <BarChart3 size={20} /> },
+  { page: 'journal', label: 'Journal', icon: <FileText size={20} /> },
   { page: 'strategies', label: 'Strategies', icon: <Target size={20} /> },
   { page: 'settings', label: 'Settings', icon: <Settings size={20} /> },
 ];
@@ -22,12 +24,21 @@ export function Sidebar() {
   const activeAcc = accounts.find((a) => a.id === activeAccountId) || accounts[0];
 
   return (
-    <aside className={cn(
-      'fixed left-0 top-0 z-40 flex h-screen flex-col bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 text-white transition-all duration-300 ease-in-out shadow-2xl',
-      sidebarOpen ? 'w-64' : 'w-[72px]'
-    )}>
-      {/* Logo */}
-      <div className="flex items-center gap-3 border-b border-slate-700/50 px-4 py-5">
+    <>
+      {sidebarOpen && (
+        <button
+          aria-label="Close sidebar"
+          onClick={toggleSidebar}
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm lg:hidden"
+        />
+      )}
+      <aside className={cn(
+        'fixed left-0 top-0 z-40 flex h-screen flex-col bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 text-white transition-all duration-300 ease-in-out shadow-2xl',
+        sidebarOpen ? 'w-64 max-lg:translate-x-0' : 'w-[72px] max-lg:-translate-x-full',
+        'max-lg:w-64'
+      )}>
+        {/* Logo */}
+        <div className="flex items-center gap-3 border-b border-slate-700/50 px-4 py-5">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-500/30">
           <TrendingUp size={22} className="text-white" />
         </div>
@@ -99,6 +110,7 @@ export function Sidebar() {
       >
         {sidebarOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
       </button>
-    </aside>
+      </aside>
+    </>
   );
 }

@@ -11,7 +11,87 @@
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: #f8fafc;
+  background: var(--tv-bg, #f8fafc);
+  color: var(--tv-text, #0f172a);
+}
+
+:root {
+  --tv-primary: #6366f1;
+  --tv-bg: #f8fafc;
+  --tv-surface: #ffffff;
+  --tv-surface-2: #f1f5f9;
+  --tv-text: #0f172a;
+  --tv-muted: #64748b;
+  --tv-border: #e2e8f0;
+}
+
+body.theme-dark {
+  --tv-primary: #6366f1;
+  --tv-bg: #0b1220;
+  --tv-surface: #111827;
+  --tv-surface-2: #0f172a;
+  --tv-text: #e2e8f0;
+  --tv-muted: #94a3b8;
+  --tv-border: #1f2937;
+}
+
+body.theme-custom {
+  --tv-primary: var(--tv-primary, #6366f1);
+  --tv-bg: var(--tv-bg, #0b1220);
+  --tv-surface: var(--tv-surface, #111827);
+  --tv-surface-2: var(--tv-surface-2, #0f172a);
+  --tv-text: var(--tv-text, #e2e8f0);
+  --tv-muted: var(--tv-muted, #94a3b8);
+  --tv-border: var(--tv-border, #1f2937);
+}
+
+body.theme-dark .bg-white,
+body.theme-custom .bg-white {
+  background-color: var(--tv-surface) !important;
+}
+
+body.theme-dark .bg-slate-50,
+body.theme-custom .bg-slate-50,
+body.theme-dark .bg-slate-50\/50,
+body.theme-custom .bg-slate-50\/50 {
+  background-color: var(--tv-surface-2) !important;
+}
+
+body.theme-dark .bg-slate-100,
+body.theme-custom .bg-slate-100 {
+  background-color: color-mix(in srgb, var(--tv-surface) 88%, var(--tv-text) 12%) !important;
+}
+
+body.theme-dark .text-slate-900,
+body.theme-custom .text-slate-900,
+body.theme-dark .text-slate-800,
+body.theme-custom .text-slate-800,
+body.theme-dark .text-slate-700,
+body.theme-custom .text-slate-700 {
+  color: var(--tv-text) !important;
+}
+
+body.theme-dark .text-slate-600,
+body.theme-custom .text-slate-600,
+body.theme-dark .text-slate-500,
+body.theme-custom .text-slate-500,
+body.theme-dark .text-slate-400,
+body.theme-custom .text-slate-400 {
+  color: var(--tv-muted) !important;
+}
+
+body.theme-dark .border-slate-100,
+body.theme-custom .border-slate-100,
+body.theme-dark .border-slate-200,
+body.theme-custom .border-slate-200,
+body.theme-dark .border-slate-300,
+body.theme-custom .border-slate-300 {
+  border-color: var(--tv-border) !important;
+}
+
+body.theme-dark .bg-gray-50,
+body.theme-custom .bg-gray-50 {
+  background-color: var(--tv-bg) !important;
 }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
